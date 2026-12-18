@@ -3,7 +3,7 @@
 > **公开版本，请勿相信倒卖和收费开服**
 > **墨客一键端，交流群 962520537**
 
-一句话形态：**一个文件，拉下来，给执行权限，直接跑。成品包和全部 Docker 离线镜像都内嵌在这个文件里，运行即自动解压、自动 `docker load`，不联网拉源码、不拉镜像、不在本机构建。**
+一句话形态：**一个文件，两行代码，给执行权限，直接跑。**
 
 ```bash
 curl -fL https://github.com/MickeyJio/moke-onestep/releases/download/v1.2.0/moke -o moke
