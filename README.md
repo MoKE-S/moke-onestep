@@ -11,11 +11,16 @@ chmod +x moke
 ./moke
 ```
 
+鸣谢：感谢@仙人王富贵团队开源服务端代码，感谢@袜子不干子团队怎么办开源登陆器和GM后台，支持开源奉献，爱在你我他！
+来源备注如下
+王富贵服务端源：https://gitgud.io/licocon/servers5a9
+袜子登陆器源：https://github.com/Cec1c/PurpleMagic
+
 文件约 380 MB（安装器 + 成品部署包 + 5 个镜像的离线 tar.gz）。
 
 ---
 
-## 一、跑起来是什么样
+## 一、运行演示
 
 ```
 ╔══════════════════════════════════════════════════════════╗
@@ -42,56 +47,7 @@ chmod +x moke
 不想进菜单也可以直接下命令：`./moke install`、`./moke extract`、`./moke token`、`./moke doctor`。
 
 ---
-
-## 二、`moke` 里面装了什么
-
-`moke` = 启动菜单脚本 + 内嵌的成品部署包（`moke-onestep-v1.0.0-linux.tar.gz`），包内包含：
-
-```
-/opt/moke-onestep/
-├── server/                    # ServerS5A9 开源服务端源码（.NET 10 + Rust 组队中继）
-├── purplemagic/                # PurpleMagic 网关 / GM 服务 / 登录器源码，GM 工作台为墨客黑金主题
-├── images/moke-images.tar.gz   # 离线镜像包（docker load 用）
-├── docker-compose.yml          # MariaDB + 服务端 + PlayerGateway + GMService + Nginx
-├── moke.sh                     # 包内一键脚本（install/start/stop/…）
-├── scripts/common.sh           # 内存检测、swap、IP 识别、Docker 检查
-├── scripts/render-config.py    # 依据 Script.pvf 的 SHA256 生成各服务配置
-└── runtime/resources/          # 放 Script.pvf 的地方
-```
-
-离线镜像包里是 5 个镜像：
-
-| 镜像 | 用途 |
-|---|---|
-| `mariadb:10.11` | 数据库 |
-| `nginx:1.28-bookworm` | GM 工作台 HTTPS 入口 |
-| `mcr.microsoft.com/dotnet/aspnet:10.0` | 服务端运行时基础层 |
-| `moke-server:local` | 墨客服务端（.NET 10 发布产物 + 启动脚本） |
-| `moke-purplemagic:local` | 墨客网关 + GM 服务 + GM 工作台前端（墨客黑金主题） |
-
-解压时会先对尾部内嵌包做 **SHA256 校验**，校验不过直接停；解压只覆盖程序文件，`runtime/resources/Script.pvf`、`runtime/data` 不会被删。
-
----
-
-## 三、`install` 做了什么
-
-1. **校验并解压内嵌成品包**到 `/opt/moke-onestep`（已解压过则跳过）。
-2. 进入包内 `moke.sh install`：
-   - 补基础工具（openssl / python3 / curl / iproute2 / util-linux）；
-   - 识别对外 IP：`ip route get` → `hostname -I`（可用 `MOKE_PUBLIC_IP=` 指定）；
-   - **内存低于 16 GB 时自动建 8 GB swap**（`/swapfile-moke`，写入 `/etc/fstab`，空间不足时明确报错而不是写满盘）；
-   - 没有 Docker 则装 Docker Engine 与 Compose 插件（这一步需要联网装 docker 软件包）；
-   - 生成随机数据库密码、GM 令牌、服务间令牌，写入 `.env`（600）；
-   - 生成覆盖当前 IP 的自签 HTTPS 证书；
-   - 校验 `runtime/resources/Script.pvf`（缺失就停，提示放置路径）；
-   - 渲染配置；
-   - **`docker load -i images/moke-images.tar.gz` 加载 5 个离线镜像**；
-   - `docker compose up -d --no-build --pull never` 直接起容器，不联网、不构建；
-   - 打印 GM 工作台地址与令牌。
-
----
-
-## 四、前置条件
+## 二、搭建前置条件
 
 - **一台 Linux x86_64 服务器/虚拟机**：建议至少 4 核、4 GB 内存、30 GB 以上磁盘，root 或 sudo。
 - **`Script.pvf`**：本包不附带任何客户端、PVF、美术资源；放到 `/opt/moke-onestep/runtime/resources/Script.pvf`，与客户端必须匹配。
@@ -122,8 +78,6 @@ chmod +x moke
 ---
 
 ## 六、说明
-
-感谢@仙人王富贵团队开源服务端代码，感谢@袜子不干子团队怎么办开源登陆器和GM后台，支持开源奉献，爱在你我他！
 
 本一键端只做**部署编排与成品打包**。业务代码原样来自上述两个 GPL-3.0 项目，未做闭源改动。品牌名、主题配色、公告文案替换不改变许可义务；再分发时请一并保留 GPL-3.0 授权与源码获取方式。
 
