@@ -43,7 +43,7 @@ chmod +x moke
 
 | 来源 | 地址 |
 | --- | --- |
-| 王富贵服务端源 | <https://gitgud.io/licocon/servers5a9> |
+| 富贵服务端源 | <https://gitgud.io/licocon/servers5a9> |
 | 袜子登录器源 | <https://github.com/Cec1c/PurpleMagic> |
 
 ---
@@ -71,10 +71,6 @@ chmod +x moke
   u) 卸载
   0) 退出
 ```
-
-不想进菜单也可以直接下命令：`./moke install`、`./moke extract`、`./moke token`、`./moke doctor`。
-
----
 
 ## 二、搭建前置条件
 
