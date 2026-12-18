@@ -91,33 +91,16 @@ chmod +x moke
 
 ---
 
-## 四、端口与访问
+## 四、前置条件
 
-| 用途 | 端口 | 说明 |
-|---|---|---|
-| 频道 | 23100/tcp | 需在安全组放行 |
-| 游戏 | 23101/tcp | 需在安全组放行 |
-| 原生 | 23106/tcp | 需在安全组放行 |
-| 频道入口段 | 23300-23359/tcp | 需在安全组放行 |
-| 组队中继 | 30000-30063/udp | 需在安全组放行 |
-| GM 工作台 | 18443/tcp（HTTPS，自签） | `https://IP:18443/console/` |
-| GM 接口 | 127.0.0.1:23103 | 仅本机 |
-| 充值 / 内嵌网页 | 127.0.0.1:23104 | 仅本机 |
-
-GM Token 在安装结束打印，也存在 `runtime/credentials.txt`，随时 `./moke token` 可查。
-
----
-
-## 五、前置条件
-
-- **一台 Linux x86_64 服务器/虚拟机**：建议 4 核、16 GB 内存、30 GB 以上磁盘，root 或 sudo。
+- **一台 Linux x86_64 服务器/虚拟机**：建议至少 4 核、4 GB 内存、30 GB 以上磁盘，root 或 sudo。
 - **`Script.pvf`**：本包不附带任何客户端、PVF、美术资源；放到 `/opt/moke-onestep/runtime/resources/Script.pvf`，与客户端必须匹配。
 - **Docker/Compose 本身**：若机器还没装 Docker，`install` 会联网安装 docker 软件包；镜像本身全部来自内嵌的离线包，不从任何镜像源拉取。
 - 机器还没装 Docker 且完全断网时，请先离线装好 Docker Engine + compose 插件。
 
 ---
 
-## 六、常用操作
+## 五、常用操作
 
 ```bash
 ./moke install          # 解压 + 加载镜像 + 一键装
@@ -138,12 +121,9 @@ GM Token 在安装结束打印，也存在 `runtime/credentials.txt`，随时 `.
 
 ---
 
-## 七、开源来源与许可
+## 六、说明
 
-| 组件 | 来源 | 许可 |
-|---|---|---|
-| 服务端（DNF 95 级，C#/.NET 10 + Rust UDP 组队中继 + MariaDB 10.11） | [Cec1c/ServerS5A9](https://github.com/Cec1c/ServerS5A9) | GPL-3.0 |
-| 网关 / GM / 登录器 | [Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic) | GPL-3.0 |
+感谢@仙人王富贵团队开源服务端代码，感谢@袜子不干子团队怎么办开源登陆器和GM后台，支持开源奉献，爱在你我他！
 
 本一键端只做**部署编排与成品打包**。业务代码原样来自上述两个 GPL-3.0 项目，未做闭源改动。品牌名、主题配色、公告文案替换不改变许可义务；再分发时请一并保留 GPL-3.0 授权与源码获取方式。
 
@@ -151,29 +131,6 @@ GM Token 在安装结束打印，也存在 `runtime/credentials.txt`，随时 `.
 
 ---
 
-## 八、公告
-
-服务端进入世界时会下发一条横幅公告，登录器启动时会弹一个不可点空白关闭的弹窗，内容均为：
-
-> **公开版本，请勿相信倒卖和收费开服**
-> 墨客一键端，交流群 962520537
-
----
-
-## 九、构建与再打包（开发者）
-
-```bash
-# 1. 把离线镜像包放进 package/moke-onestep/images/moke-images.tar.gz
-python build_release.py   # 生成 dist/moke-onestep-v1.0.0-linux.tar.gz（含镜像）
-python build_moke.py      # 把 dist 成品包内嵌进 moke.stub，拼出单文件 moke
-```
-
-镜像来源：`moke-server:local` 由本地 `dotnet publish -r linux-x64` 的服务端发布产物 + `entrypoint.sh` 在 `aspnet:10.0` 上组装；`moke-purplemagic:local` 由 Go 编译的 `PlayerGateway / GMService / GMIndex` + GM 工作台 `dist` 在 `debian:bookworm-slim` 上组装；其余三个为官方原镜像。`docker save` 后用 gzip 压成 `images/moke-images.tar.gz`。
-
-> 注：可选的高并发组队中继 sidecar（Rust 版，`party-relay` profile）未打进镜像，默认 `InProcess` 组队模式不受影响。
-
----
-
-## 十、免责
+## 七、免责
 
 仅供学习与研究使用。请使用你合法持有的客户端与资源文件；因使用产生的账号、数据、法律风险由使用者自行承担。公开版本免费，**任何向你收费、倒卖本端的行为都与本项目无关**。
