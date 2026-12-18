@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# ==========================================================================
+#  墨客一键端 · 开源公开版
+#  公开版本，请勿相信倒卖和收费开服        墨客一键端，交流群962520537
+# --------------------------------------------------------------------------
+#  单文件自解压安装器：本文件尾部内嵌「成品部署包」，
+#  运行时自动解压到安装目录，不需要联网下载源码。
+#
+#  用法：
+#    curl -OL <地址>/moke ; chmod +x moke ; ./moke
+#    ./moke            进入交互菜单
+#    ./moke install    解压成品包并一键安装
+#    ./moke extract    只解压成品包，不做其他操作
+# ==========================================================================
+
+MOKE_NAME="墨客一键端"
+MOKE_VERSION="1.2.0"
+MOKE_GROUP="962520537"
+MOKE_PAYLOAD_VERSION="1.0.0"
+MOKE_PAYLOAD_SHA256="__PAYLOAD_SHA256__"
+MOKE_MARKER="__MOKE_PAYLOAD_BELOW__"
+
+HOME_DIR="${MOKE_HOME:-/opt/moke-onestep}"
+RES_DIR="$HOME_DIR/runtime/resources"
+
+if [[ -t 1 ]]; then
+  C_RST=$'\033[0m'; C_CY=$'\033[36m'; C_GD=$'\033[33m'; C_RD=$'\033[31m'; C_GR=$'\033[32m'; C_BD=$'\033[1m'
+else
+  C_RST=""; C_CY=""; C_GD=""; C_RD=""; C_GR=""; C_BD=""
+fi
+
+say()  { printf '%s\n' "$*"; }
+info() { printf '%s[·]%s %s\n' "$C_CY" "$C_RST" "$*"; }
+ok()   { printf '%s[✓]%s %s\n' "$C_GR" "$C_RST" "$*"; }
+warn() { printf '%s[!]%s %s\n' "$C_GD" "$C_RST" "$*"; }
+die()  { printf '%s[×]%s %s\n' "$C_RD" "$C_RST" "$*" >&2; exit 1; }
+
+BOX_W=58
+
+# 计算显示宽度：ASCII 记 1 列，多字节（中文/制表符）记 2 列，不依赖 locale
+disp_width() {
+  local bytes lead ascii
+  bytes=$(printf '%s' "$1" | LC_ALL=C wc -c | tr -d ' ')
+  lead=$(printf '%s' "$1" | LC_ALL=C od -An -tu1 -v | awk '{for(i=1;i<=NF;i++) if($i>=192) n++} END{print n+0}')
+  ascii=$((bytes - 3 * lead))
+  echo $((ascii + 2 * lead))
+}
+
+_bl() { # $1=文本 $2=文本颜色
+  local s="$1" c="${2:-}" sp p
+  p=$((BOX_W - $(disp_width "$s"))); ((p < 0)) && p=0
+  printf -v sp '%*s' "$p" ''
+  printf '%s║%s%s%s%s%s║%s\n' "$C_GD" "$C_RST" "$c" "$s" "$sp" "$C_GD" "$C_RST"
+}
+
+banner() {
+  local bar
+  printf -v bar '%*s' "$BOX_W" ''; bar=${bar// /═}
+  printf '\n%s╔%s╗%s\n' "$C_GD" "$bar" "$C_RST"
+  _bl "  墨 客 一 键 端   开源公开版 v${MOKE_VERSION}" "$C_GD$C_BD"
+  printf '%s╠%s╣%s\n' "$C_GD" "$bar" "$C_RST"
+  _bl "  公开版本，请勿相信倒卖和收费开服" "$C_RD$C_BD"
+  _bl "  墨客一键端，交流群${MOKE_GROUP}" "$C_GD"
+  printf '%s╚%s╝%s\n\n' "$C_GD" "$bar" "$C_RST"
+}
+
+# ---------------------------------------------------------------- 基础环境
+
+pkg_mgr() {
+  if command -v apt-get >/dev/null 2>&1; then echo apt
+  elif command -v dnf >/dev/null 2>&1; then echo dnf
+  elif command -v yum >/dev/null 2>&1; then echo yum
+  elif command -v apk >/dev/null 2>&1; then echo apk
+  else echo none; fi
+}
+
+pkg_install() {
+  case "$(pkg_mgr)" in
+    apt)  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" ;;
+    dnf)  dnf install -y -q "$@" ;;
+    yum)  yum install -y -q "$@" ;;
+    apk)  apk add --no-cache "$@" ;;
+    *)    die "无法识别包管理器，请手动安装：$*" ;;
+  esac
+}
+
+need_root() {
+  [[ "${EUID:-$(id -u)}" -eq 0 ]] || die "请用 root 运行：sudo ./moke ${1:-}"
+}
+
+ensure_tools() {
+  local need=() t
+  for t in tar gzip awk sed tail; do command -v "$t" >/dev/null 2>&1 || need+=("$t"); done
+  command -v sha256sum >/dev/null 2>&1 || need+=(coreutils)
+  if ((${#need[@]})); then
+    info "补齐基础工具：${need[*]}"
+    pkg_install "${need[@]}"
+  fi
+}
+
+# ---------------------------------------------------------------- 内嵌成品包
+
+payload_line() {
+  awk -v m="$MOKE_MARKER" '$0==m{print NR+1; exit}' "$0"
+}
+
+is_extracted() {
+  [[ -f "$HOME_DIR/moke.sh" && -f "$HOME_DIR/docker-compose.yml" && -f "$HOME_DIR/server/Dockerfile" ]]
+}
+
+extract_payload() {
+  local force="${1:-}" n sum tmp
+  if is_extracted && [[ "$force" != "force" ]]; then
+    ok "成品包已解压：$HOME_DIR"
+    return 0
+  fi
+  n="$(payload_line)"
+  [[ -n "$n" ]] || die "安装器损坏：找不到内嵌成品包标记"
+  if ! mkdir -p "$HOME_DIR" 2>/dev/null || [[ ! -w "$HOME_DIR" ]]; then
+    die "无法写入 $HOME_DIR，请用 root 运行：sudo ./moke ${1:-}"
+  fi
+  if command -v sha256sum >/dev/null 2>&1 && [[ "$MOKE_PAYLOAD_SHA256" != "__PAYLOAD"* ]]; then
+    info "校验内嵌成品包…"
+    sum="$(tail -n +"$n" "$0" | sha256sum | awk '{print $1}')"
+    [[ "$sum" == "$MOKE_PAYLOAD_SHA256" ]] || die "内嵌成品包校验失败（文件可能下载不完整），请重新下载"
+    ok "校验通过"
+  fi
+  info "解压成品包 v${MOKE_PAYLOAD_VERSION}（含离线镜像）→ $HOME_DIR"
+  tmp="$HOME_DIR/.extract.$$"
+  rm -rf "$tmp"; mkdir -p "$tmp"
+  tail -n +"$n" "$0" | tar -xzf - --strip-components=1 -C "$tmp" || { rm -rf "$tmp"; die "解压失败：磁盘空间不足或压缩包损坏"; }
+  # 保留用户已有数据，只覆盖程序文件
+  cp -a "$tmp/." "$HOME_DIR/" || { rm -rf "$tmp"; die "写入 $HOME_DIR 失败"; }
+  rm -rf "$tmp"
+  chmod +x "$HOME_DIR/moke.sh" 2>/dev/null || true
+  is_extracted || die "解压后文件不完整，请检查 $HOME_DIR"
+  ok "成品包已解压到 $HOME_DIR"
+}
+
+delegate() { # 调用包内 moke.sh 的子命令
+  local sub="$1"; shift
+  [[ -f "$HOME_DIR/moke.sh" ]] || extract_payload || exit 1
+  ( cd "$HOME_DIR" && bash ./moke.sh "$sub" "$@" )
+}
+
+# ---------------------------------------------------------------- 子命令
+
+do_install() {
+  ensure_tools
+  extract_payload
+  say ""
+  say "  → 进入安装流程（检测内存/swap → IP → Docker → 证书 → 加载离线镜像启动）"
+  say ""
+  delegate install
+}
+
+do_up()      { delegate start; }
+do_down()    { delegate stop; }
+do_restart() { delegate restart; }
+do_status()  { delegate status; }
+do_logs()    { delegate logs; }
+do_ip()      { delegate ip; }
+do_doctor()  { delegate doctor; }
+do_token()   { delegate token; }
+
+do_extract() {
+  ensure_tools
+  extract_payload force
+  say "  安装目录：$HOME_DIR"
+  say "  下一步：   ./moke install"
+  say "  Script.pvf 放到：$RES_DIR/Script.pvf"
+}
+
+do_uninstall() {
+  need_root uninstall
+  warn "将停止容器；数据卷与 $HOME_DIR 默认保留"
+  read -r -p "卸载后是否连安装目录一起删除？[y/N] " a || true
+  if [[ -f "$HOME_DIR/moke.sh" ]]; then
+    ( cd "$HOME_DIR" && bash ./moke.sh stop ) || warn "停止容器失败，请手动检查"
+  fi
+  if [[ "${a:-N}" =~ ^[Yy]$ ]]; then
+    read -r -p "确认删除 $HOME_DIR ？此操作不可恢复，输入 yes 继续： " b || true
+    [[ "$b" == "yes" ]] && { rm -rf "$HOME_DIR"; ok "已删除 $HOME_DIR"; } || info "已取消删除，目录保留"
+  else
+    info "目录保留：$HOME_DIR"
+  fi
+}
+
+menu() {
+  local choice
+  while true; do
+    banner
+    cat <<EOF
+  ${C_BD}1${C_RST}) 一键安装（解压成品包 → 自动配置 → 加载离线镜像启动）
+  ${C_BD}2${C_RST}) 启动服务
+  ${C_BD}3${C_RST}) 停止服务
+  ${C_BD}4${C_RST}) 重启服务
+  ${C_BD}5${C_RST}) 查看状态
+  ${C_BD}6${C_RST}) 实时日志
+  ${C_BD}7${C_RST}) 刷新对外 IP
+  ${C_BD}8${C_RST}) 环境自检
+  ${C_BD}9${C_RST}) 查看 GM Token
+  ${C_BD}r${C_RST}) 重新解压成品包（保留数据）
+  ${C_BD}u${C_RST}) 卸载
+  ${C_BD}0${C_RST}) 退出
+
+EOF
+    read -r -p "请选择: " choice || exit 0
+    case "$choice" in
+      1) do_install ;;
+      2) do_up ;;
+      3) do_down ;;
+      4) do_restart ;;
+      5) do_status ;;
+      6) do_logs ;;
+      7) do_ip ;;
+      8) do_doctor ;;
+      9) do_token ;;
+      r|R) do_extract ;;
+      u|U) do_uninstall ;;
+      0|q|Q) say "再见。墨客一键端，交流群${MOKE_GROUP}"; exit 0 ;;
+      "") : ;;
+      *) warn "无效选项：$choice" ;;
+    esac
+    echo
+    read -r -p "按回车返回菜单..." _ || exit 0
+  done
+}
+
+usage() {
+  banner
+  cat <<EOF
+  单文件自解压安装器 · 内嵌成品包与离线镜像 v${MOKE_PAYLOAD_VERSION}
+
+  用法：./moke [命令]
+
+    install     解压成品包并一键安装（推荐）
+    extract     仅解压成品包到 ${HOME_DIR}
+    up|start    启动服务
+    down|stop   停止服务
+    restart     重启服务
+    status      查看状态
+    logs        实时日志
+    ip          刷新对外 IP
+    doctor      环境自检
+    token       查看 GM Token
+    uninstall   卸载
+
+  环境变量：
+    MOKE_HOME=/opt/moke-onestep   安装目录
+    MOKE_PUBLIC_IP=1.2.3.4        手动指定对外 IP
+    MOKE_SKIP_SWAP=1              跳过低内存时自动创建 8G swap
+
+EOF
+}
+
+main() {
+  case "${1:-}" in
+    "")                menu ;;
+    install)           do_install ;;
+    extract)           do_extract ;;
+    up|start)          do_up ;;
+    down|stop)         do_down ;;
+    restart)           do_restart ;;
+    status|ps)         do_status ;;
+    logs)              do_logs ;;
+    ip)                do_ip ;;
+    doctor|check)      do_doctor ;;
+    token)             do_token ;;
+    uninstall)         do_uninstall ;;
+    -h|--help|help)    usage ;;
+    *)                 warn "未知命令：$1"; usage; exit 64 ;;
+  esac
+}
+
+main "$@"
+exit 0
