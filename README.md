@@ -1,6 +1,6 @@
 <div align="center">
 
-# 墨客一键端 · 开源公开版
+# 墨客一键端 · 公开免费版
 
 **DNF 95 级（S5A9）· 一键部署**
 
@@ -19,7 +19,7 @@
 
 ## 快速开始
 
-**一个文件，三行命令：下载 → 授权 → 运行。**
+**一个文件，下载、授权、直接跑。**
 
 ```bash
 curl -fL https://github.com/MickeyJio/moke-onestep/releases/download/v1.2.0/moke -o moke
@@ -39,7 +39,7 @@ chmod +x moke
 
 ## 致谢
 
-感谢 **@仙人王富贵团队** 开源服务端代码，感谢 **@袜子不干子团队** 开源登录器和 GM 后台。支持开源奉献，爱在你我他！
+感谢 **@仙人王富贵团队** 开源服务端代码，感谢 **@袜子不干怎么办团队** 开源登录器和 GM 后台。支持开源奉献，爱在你我他！
 
 | 来源 | 地址 |
 | --- | --- |
@@ -82,7 +82,7 @@ chmod +x moke
 | --- | --- |
 | 服务器 / 虚拟机 | Linux x86_64，建议至少 4 核、4 GB 内存、30 GB 以上磁盘，root 或 sudo |
 | `Script.pvf` | 本包不附带任何客户端、PVF、美术资源；放到 `/opt/moke-onestep/runtime/resources/Script.pvf`，与客户端必须匹配 |
-| Docker / Compose | 机器未装 Docker 时，`install` 会联网安装 docker 软件包；镜像本身全部来自内嵌的离线包，不从任何镜像源拉取 |
+| Docker / Compose | 机器未装 Docker 时，`install` 会联网安装 Docker 软件包；镜像本身全部来自内嵌的离线包，不从任何镜像源拉取 |
 
 > [!NOTE]
 > 机器还没装 Docker 且完全断网时，请先离线装好 Docker Engine + Compose 插件。
@@ -97,14 +97,14 @@ chmod +x moke
 | `./moke extract` | 只解压，不动其他 |
 | `./moke status` | 容器状态 |
 | `./moke logs` | 实时日志 |
-| `./moke ip` | 重识 IP 并刷新配置、重建证书 |
+| `./moke ip` | 重新识别 IP，刷新配置并重建证书 |
 | `./moke doctor` | 环境自检（IP / 内存 / swap / PVF / Docker / 证书） |
 | `./moke token` | 查看 GM Token |
 | `./moke uninstall` | 停服务，可选删除安装目录 |
 
 **常用技巧**
 
-- **换 PVF**：替换 `runtime/resources/Script.pvf` 后重跑 `./moke install`（SHA256 变了会重渲染配置）。
+- **换 PVF**：替换 `runtime/resources/Script.pvf` 后重跑 `./moke install`（SHA256 变了会重新渲染配置）。
 - **改安装目录**：`MOKE_HOME=/data/moke ./moke install`。
 - **重来一次**：`./moke` 菜单选 `r`，只覆盖程序文件，数据与 PVF 保留。
 
@@ -119,7 +119,7 @@ chmod +x moke
 
 ---
 
-## 五、免责
+## 五、声明
 
 > 仅供学习与研究使用。请使用你合法持有的客户端与资源文件；因使用产生的账号、数据、法律风险由使用者自行承担。
 >
